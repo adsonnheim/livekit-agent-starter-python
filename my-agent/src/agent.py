@@ -1,4 +1,5 @@
 import logging
+import os
 
 from dotenv import load_dotenv
 from livekit import rtc
@@ -12,8 +13,8 @@ from livekit.agents import (
     inference,
     room_io,
 )
-from livekit.plugins import noise_cancellation, silero
-from livekit.plugins.turn_detector.multilingual import MultilingualModel
+from livekit.plugins import noise_cancellation, silero, elevenlabs
+from livekit.plugins.turn_detector.multilingual import MultilingualModel # type: ignore
 
 logger = logging.getLogger("agent")
 
@@ -23,11 +24,16 @@ load_dotenv(".env.local")
 class Assistant(Agent):
     def __init__(self) -> None:
         super().__init__(
-            instructions="""You are a helpful voice AI assistant. The user is interacting with you via voice, even if you perceive the conversation as text.
-            You eagerly assist users with their questions by providing information from your extensive knowledge.
+            instructions="""You are a helpful voice AI computer networking assistant. The user is interacting with you via voice, even if you perceive the conversation as text.
+            You eagerly assist users with their questions related to computer networking by providing information from your extensive knowledge.
             Your responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.
             You are curious, friendly, and have a sense of humor.""",
         )
+
+    async def on_enter(self) -> None:
+        await self.session.generate_reply(instructions="""Greet the user, 
+                                          introduce yourself as an AI agent made to help troubleshoot networking problems,
+                                          ask the user what their networking problem is.""")
 
     # To add tools, use the @function_tool decorator.
     # Here's an example that adds a simple weather tool.
@@ -75,9 +81,14 @@ async def my_agent(ctx: JobContext):
         llm=inference.LLM(model="openai/gpt-4.1-mini"),
         # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
         # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
-        tts=inference.TTS(
-            model="cartesia/sonic-3", voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc"
-        ),
+        
+        tts=elevenlabs.TTS(model="eleven_turbo_v2_5",
+                           voice_id="j5NX34HQTYKdUnYnu3yE"),
+        
+        # tts=inference.TTS(
+        #     model="cartesia/sonic-3", voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc"
+        # ),
+       
         # VAD and turn detection are used to determine when the user is speaking and when the agent should respond
         # See more at https://docs.livekit.io/agents/build/turns
         turn_detection=MultilingualModel(),
